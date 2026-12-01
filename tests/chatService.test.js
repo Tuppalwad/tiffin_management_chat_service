@@ -14,6 +14,9 @@ jest.mock('../src/models', () => ({
   Order: {
     findAll: jest.fn(),
   },
+  Subscription: {
+    findAll: jest.fn(),
+  },
   ChatConversation: {
     findOne: jest.fn(),
     findAll: jest.fn(),
@@ -42,6 +45,7 @@ jest.mock('../src/services/push.service', () => ({
 const {
   User,
   Order,
+  Subscription,
   ChatConversation,
   ChatParticipant,
   ChatMessage,
@@ -72,6 +76,13 @@ describe('Chat Service Business Logic & Security Tests', () => {
           customer: { id: 10, name: 'Rahul', phone: '+919999999999', role: 'customer' },
         },
       ]);
+      Subscription.findAll.mockResolvedValue([
+        {
+          status: 'active',
+          end_date: '2026-12-25',
+          customer: { id: 11, name: 'Priya', phone: '+918888888888', role: 'customer' },
+        },
+      ]);
       ChatConversation.findAll.mockResolvedValue([]);
 
       const contacts = await chatService.getEligibleContacts({ id: 1, role: 'owner' }, APP_ID);
@@ -81,9 +92,11 @@ describe('Chat Service Business Logic & Security Tests', () => {
           where: { owner_id: 1, order_status: 'delivered' },
         })
       );
-      expect(contacts).toHaveLength(1);
+      expect(contacts).toHaveLength(2);
       expect(contacts[0].id).toBe(10);
       expect(contacts[0].lastOrderNumber).toBe('ORD-102');
+      expect(contacts[1].id).toBe(11);
+      expect(contacts[1].subscriptionStatus).toBe('active');
     });
 
     test('customer should see all active owners', async () => {

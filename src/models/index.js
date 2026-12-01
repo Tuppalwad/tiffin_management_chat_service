@@ -7,6 +7,7 @@ const sequelize = require('../config/database');
 const User = require('./User');
 const OwnerProfile = require('./OwnerProfile');
 const Order = require('./Order');
+const Subscription = require('./Subscription');
 const ChatConversation = require('./ChatConversation');
 const ChatParticipant = require('./ChatParticipant');
 const ChatMessage = require('./ChatMessage');
@@ -18,6 +19,10 @@ OwnerProfile.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 // Order -> User (customer & owner)
 Order.belongsTo(User, { foreignKey: 'customer_id', as: 'customer' });
 Order.belongsTo(User, { foreignKey: 'owner_id', as: 'owner' });
+
+// Subscription -> User (customer & owner)
+Subscription.belongsTo(User, { foreignKey: 'customer_id', as: 'customer' });
+Subscription.belongsTo(User, { foreignKey: 'owner_id', as: 'owner' });
 
 // Conversation <-> Participants <-> User
 ChatConversation.hasMany(ChatParticipant, {
@@ -80,6 +85,7 @@ module.exports = {
   User,
   OwnerProfile,
   Order,
+  Subscription,
   ChatConversation,
   ChatParticipant,
   ChatMessage,

@@ -9,6 +9,7 @@ const {
   User,
   OwnerProfile,
   Order,
+  Subscription,
   ChatConversation,
   ChatParticipant,
   ChatMessage,
@@ -117,21 +118,38 @@ const getEligibleContacts = async (currentUser, appId) => {
   let contacts = [];
 
   if (appId === 'homemade_tiffin' && currentUser.role === 'owner') {
-    const deliveredOrders = await Order.findAll({
-      where: {
-        owner_id: currentUser.id,
-        order_status: 'delivered',
-      },
-      include: [
-        {
-          model: User,
-          as: 'customer',
-          attributes: USER_PUBLIC_ATTRS,
-          where: { is_active: true },
+    const [deliveredOrders, subscriptions] = await Promise.all([
+      Order.findAll({
+        where: {
+          owner_id: currentUser.id,
+          order_status: 'delivered',
         },
-      ],
-      order: [['created_at', 'DESC']],
-    });
+        include: [
+          {
+            model: User,
+            as: 'customer',
+            attributes: USER_PUBLIC_ATTRS,
+            where: { is_active: true },
+          },
+        ],
+        order: [['created_at', 'DESC']],
+      }),
+      Subscription.findAll({
+        where: {
+          owner_id: currentUser.id,
+          status: { [Op.ne]: 'cancelled' },
+        },
+        include: [
+          {
+            model: User,
+            as: 'customer',
+            attributes: USER_PUBLIC_ATTRS,
+            where: { is_active: true },
+          },
+        ],
+        order: [['created_at', 'DESC']],
+      }),
+    ]);
 
     const customerMap = new Map();
     for (const ord of deliveredOrders) {
@@ -140,6 +158,15 @@ const getEligibleContacts = async (currentUser, appId) => {
           ...formatUserSummary(ord.customer, appId),
           lastOrderNumber: ord.order_number,
           lastOrderDate: ord.order_date,
+        });
+      }
+    }
+    for (const sub of subscriptions) {
+      if (sub.customer && !customerMap.has(sub.customer.id)) {
+        customerMap.set(sub.customer.id, {
+          ...formatUserSummary(sub.customer, appId),
+          subscriptionStatus: sub.status,
+          subscriptionEndDate: sub.end_date,
         });
       }
     }
