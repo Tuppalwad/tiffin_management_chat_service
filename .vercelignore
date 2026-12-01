@@ -1,0 +1,9 @@
+node_modules
+coverage
+tests
+.git
+.env
+.env.*
+Dockerfile
+*.log
+.DS_Store

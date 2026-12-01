@@ -1,0 +1,11 @@
+node_modules/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vercel
+.env*
+
+src/config/firebase-service-account.json
