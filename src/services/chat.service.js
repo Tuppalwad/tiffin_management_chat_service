@@ -700,11 +700,27 @@ const getMessages = async (conversationId, userId, appId, { page = 1, pageSize =
     }
   }
 
+  const otherParticipants = await ChatParticipant.findAll({
+    where: {
+      conversation_id: conversation.id,
+      is_active: true,
+      user_id: { [Op.ne]: userId },
+    },
+    attributes: ['user_id', 'last_read_at'],
+  });
+
+  let peerLastReadAt = null;
+  if (otherParticipants.length > 0 && otherParticipants.every((p) => Boolean(p.last_read_at))) {
+    const timestamps = otherParticipants.map((p) => new Date(p.last_read_at).getTime());
+    peerLastReadAt = new Date(Math.min(...timestamps)).toISOString();
+  }
+
   const cached = await cache.getAsync(cacheKey);
   if (cached) {
     return {
       ...cached,
       peerOnline,
+      peerLastReadAt,
       typingUsers: await cache.getTypingUsersAsync(appId, conversation.id, userId),
     };
   }
@@ -735,6 +751,7 @@ const getMessages = async (conversationId, userId, appId, { page = 1, pageSize =
   return {
     ...result,
     peerOnline,
+    peerLastReadAt,
     typingUsers: await cache.getTypingUsersAsync(appId, conversation.id, userId),
   };
 };
